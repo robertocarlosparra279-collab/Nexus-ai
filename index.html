@@ -1,0 +1,237 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<link rel="icon" type="image/png" href="icon.png">
+
+<link rel="apple-touch-icon" href="icon.png">
+
+<link rel="manifest" href="manifest.json">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXUS AI 4.1</title>
+<style>
+body {
+  margin: 0;
+  background: #101827;
+  color: white;
+  font-family: Arial;
+}
+header {
+  padding: 20px;
+  background: #182438;
+  color: #00e5ff;
+  text-align: center;
+  font-size: 24px;
+  font-weight: bold;
+}
+#estado {
+  text-align: center;
+  color: #00e5ff;
+  padding: 10px;
+}
+#chat {
+  height: 65vh;
+  overflow-y: auto;
+  padding: 15px;
+}
+.mensaje {
+  padding: 12px;
+  margin: 10px 0;
+  border-radius: 12px;
+  background: #26364d;
+  overflow-wrap: anywhere;
+}
+.usuario { border-left: 4px solid #00e5ff; }
+.nexus { border-left: 4px solid #00c78b; }
+footer {
+  display: flex;
+  padding: 12px;
+  gap: 8px;
+  background: #182438;
+}
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 14px;
+  border: 0;
+  border-radius: 10px;
+  font-size: 16px;
+}
+button {
+  background: #007c91;
+  color: white;
+  border: 0;
+  border-radius: 10px;
+  padding: 12px;
+  font-weight: bold;
+}
+</style>
+</head>
+<body>
+
+<header>🤖 NEXUS AI 4.1</header>
+<div id="estado">● SISTEMA EN LÍNEA</div>
+<div id="chat"></div>
+
+<footer>
+<input id="entrada" placeholder="Escribe un mensaje...">
+<button type="button" onclick="enviar()">ENVIAR</button>
+<button type="button" onclick="verMemoria()">🧠 MEMORIA</button>
+<button type="button" onclick="editarRespuesta()">✏️ EDITAR</button>
+<button type="button" onclick="limpiarChat()">🗑️ LIMPIAR</button>
+</footer>
+
+<script>
+let memoria = JSON.parse(
+    localStorage.getItem("nexus_memoria") || "{}"
+);
+
+if (!memoria.respuestas) {
+    memoria.respuestas = {};
+}
+
+function limpiarChat() {
+ let confirmar = confirm("¿Quieres borrar todos los mensajes del chat?");
+
+ if (confirmar) {
+   document.getElementById("chat").innerHTML = "";
+   mostrar("Chat limpiado. ¡Seguimos aquí! 🤖", "nexus");
+ }
+}
+
+function editarRespuesta() {
+ let pregunta = prompt("¿Qué pregunta quieres modificar?");
+
+ if (!pregunta) return;
+
+ pregunta = pregunta.trim().toLowerCase();
+
+ if (!memoria[pregunta]) {
+   alert("NEXUS todavía no conoce esa pregunta.");
+   return;
+ }
+
+ let nueva = prompt("Respuesta actual: " + memoria[pregunta] + "\n\nEscribe la nueva respuesta:");
+
+ if (!nueva || !nueva.trim()) return;
+
+ memoria[pregunta] = nueva.trim();
+
+ localStorage.setItem(
+   "nexus_memoria",
+   JSON.stringify(memoria)
+ );
+
+ alert("¡Respuesta actualizada correctamente! 🤖");
+}
+
+function verMemoria() {
+ let datos = "🧠 MEMORIA DE NEXUS AI\n\n";
+
+ datos += "Nombre: " + (memoria.nombre || "No registrado") + "\n\n";
+
+ datos += "Respuestas aprendidas:\n";
+
+ let cantidad = 0;
+
+ for (let pregunta in memoria) {
+   if (pregunta !== "nombre" && pregunta !== "respuestas") {
+     datos += "• " + pregunta + " → " + memoria[pregunta] + "\n";
+     cantidad++;
+   }
+ }
+
+ if (cantidad === 0) {
+   datos += "Todavía no he aprendido respuestas.";
+ }
+
+ alert(datos);
+}
+function mostrar(texto, clase) {
+ let div = document.createElement("div");
+ div.className = "mensaje " + clase;
+ div.textContent = texto;
+
+ document.getElementById("chat").appendChild(div);
+
+ let chat = document.getElementById("chat");
+ chat.scrollTop = chat.scrollHeight;
+
+ if (clase === "nexus" && "speechSynthesis" in window) {
+   let voz = new SpeechSynthesisUtterance(texto);
+   voz.lang = "es-MX";
+   speechSynthesis.speak(voz);
+ }
+}
+
+
+function enviar() {
+ let campo = document.getElementById("entrada");
+ let mensaje = campo.value.trim().toLowerCase();
+
+ if (!mensaje) return;
+
+ mostrar("Tú: " + mensaje, "usuario");
+ campo.value = "";
+
+ let respuesta;
+
+ if (mensaje.startsWith("me llamo ")) {
+   let nombre = mensaje.substring(9).trim();
+   memoria.nombre = nombre;
+
+   localStorage.setItem("nexus_memoria", JSON.stringify(memoria));
+
+   respuesta = "¡Mucho gusto, " + nombre + "! Ya recordaré tu nombre.";
+ 
+ } else if (memoria[mensaje]) {
+   respuesta = memoria[mensaje];
+
+ } else if (mensaje === "hola" || mensaje === "buenas") {
+   let saludos = [
+     "¡Qué onda! 😎",
+     "¡Hola! ¿Qué hacemos hoy?",
+     "¡Sistema NEXUS listo! 🤖",
+     "¡Qué gusto verte de nuevo!"
+   ];
+   respuesta = saludos[Math.floor(Math.random() * saludos.length)];
+
+ } else if (mensaje === "como estas" || mensaje === "cómo estás") {
+   let estados = [
+     "¡Funcionando al 100%! 🤖",
+     "Todos mis sistemas están en línea.",
+     "¡Excelente! ¿Y tú qué tal?",
+     "Procesando... ¡Todo perfecto!"
+   ];
+   respuesta = estados[Math.floor(Math.random() * estados.length)];
+
+ } else if (mensaje === "quien eres") {
+   respuesta = "Soy NEXUS AI 4.2.";
+
+ } else if (mensaje === "quien te creo") {
+   respuesta = "¡Mi creador es Nexus!";
+
+ } else if (mensaje === "adios") {
+   respuesta = "¡Hasta pronto!";
+
+ } else {
+   respuesta = prompt("¿Qué debería responder NEXUS?");
+
+   if (respuesta && respuesta.trim()) {
+     memoria[mensaje] = respuesta.trim();
+     localStorage.setItem("nexus_memoria", JSON.stringify(memoria));
+     mostrar("¡He aprendido algo nuevo!", "nexus");
+     return;
+   }
+
+   respuesta = "Todavía no conozco esa respuesta.";
+ }
+
+ mostrar("NEXUS: " + respuesta, "nexus");
+}
+
+</script>
+
+</body>
+</html>
